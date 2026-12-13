@@ -1,0 +1,13 @@
+{"timestamp":"2026-01-02T00:00:00.000Z","type":"session_meta","payload":{"id":"sess-codex-1","cwd":"/example/repo","git":{"branch":"main"}}}
+{"timestamp":"2026-01-02T00:00:01.000Z","type":"turn_context","payload":{"cwd":"/example/repo","model":"example-codex-1"}}
+{"timestamp":"2026-01-02T00:00:02.000Z","type":"response_item","payload":{"type":"function_call","name":"shell","call_id":"call_1"}}
+{"timestamp":"2026-01-02T00:00:03.000Z","type":"response_item","payload":{"type":"function_call_output","call_id":"call_1"}}
+{"timestamp":"2026-01-02T00:00:04.000Z","type":"response_item","payload":{"type":"custom_tool_call","name":"patch","call_id":"call_2"}}
+{"timestamp":"2026-01-02T00:00:05.000Z","type":"event_msg","payload":{"type":"token_count","info":{"total_token_usage":{"input_tokens":100,"cached_input_tokens":40,"output_tokens":30,"reasoning_output_tokens":10,"total_tokens":130},"last_token_usage":{"input_tokens":100,"cached_input_tokens":40,"output_tokens":30,"reasoning_output_tokens":10,"total_tokens":130}}}}
+{"timestamp":"2026-01-02T00:00:06.000Z","type":"event_msg","payload":{"type":"token_count","info":{"total_token_usage":{"input_tokens":100,"cached_input_tokens":40,"output_tokens":30,"reasoning_output_tokens":10,"total_tokens":130},"last_token_usage":{"input_tokens":100,"cached_input_tokens":40,"output_tokens":30,"reasoning_output_tokens":10,"total_tokens":130}}}}
+{"timestamp":"2026-01-02T00:00:07.000Z","type":"event_msg","payload":{"type":"token_count","info":null}}
+{"timestamp":"2026-01-02T00:00:08.000Z","type":"event_msg","payload":{"type":"agent_message","message":"done"}}
+{"timestamp":"2026-01-02T00:00:09.000Z","type":"response_item","payload":{"type":"function_call","name":"shell","call_id":"call_3"}}
+{"timestamp":"2026-01-02T00:00:10.000Z","type":"event_msg","payload":{"type":"token_count","info":{"total_token_usage":{"input_tokens":250,"cached_input_tokens":100,"output_tokens":60,"reasoning_output_tokens":10,"total_tokens":310},"last_token_usage":{"input_tokens":150,"cached_input_tokens":60,"output_tokens":30,"reasoning_output_tokens":0,"total_tokens":180}}}}
+not json at all
+{"timestamp":"2026-01-02T00:00:12.000Z","type":"event_msg","payload":{"type":"token_count","info":{"total_token_usage":{"input_tokens":300,"cached_input_tokens":100,"output_tokens":70,"reasoning_output_tokens":10,"total_tokens":380},"last_token_usage":{"input_tokens":-5,"cached_input_tokens":0,"output_tokens":10,"reasoning_output_tokens":0,"total_tokens":5}}}}
