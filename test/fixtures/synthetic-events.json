@@ -1,0 +1,50 @@
+[
+  {
+    "provider": "claude-code",
+    "sessionId": "sess-0001",
+    "timestamp": "2026-01-02T03:04:00.000Z",
+    "repoPath": "/example/repo",
+    "branch": null,
+    "model": "example-0",
+    "role": null,
+    "inputTokens": 0,
+    "outputTokens": 0,
+    "cacheReadTokens": 2,
+    "cacheWriteTokens": 0,
+    "reasoningTokens": 0,
+    "toolCalls": 0,
+    "estimatedCostUsd": null
+  },
+  {
+    "provider": "codex-cli",
+    "sessionId": "sess-0002",
+    "timestamp": "2026-01-02T03:04:01.000Z",
+    "repoPath": "/example/repo",
+    "branch": "feat/example",
+    "model": "example-1",
+    "role": "builder",
+    "inputTokens": 10,
+    "outputTokens": 3,
+    "cacheReadTokens": 2,
+    "cacheWriteTokens": 0,
+    "reasoningTokens": 1,
+    "toolCalls": 1,
+    "estimatedCostUsd": 0.013
+  },
+  {
+    "provider": "opencode",
+    "sessionId": "sess-0003",
+    "timestamp": "2026-01-02T03:04:02.000Z",
+    "repoPath": "/example/other-repo",
+    "branch": "feat/example",
+    "model": "example-2",
+    "role": "builder",
+    "inputTokens": 20,
+    "outputTokens": 6,
+    "cacheReadTokens": 2,
+    "cacheWriteTokens": 0,
+    "reasoningTokens": 2,
+    "toolCalls": 2,
+    "estimatedCostUsd": 0.013
+  }
+]
