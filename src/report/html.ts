@@ -61,7 +61,7 @@ export function cspOf(html: string) {
 function esc(value: string) {
   return value.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
     .replaceAll('"', '&quot;').replaceAll("'", '&#39;')
-    .replaceAll('//', '&#47;/').replace(/javascript:/gi, v => v.slice(0, -1) + '&#58;')
+    .replaceAll('//', '&#47;/').replace(/(?:javascript|data|vbscript):/gi, v => v.slice(0, -1) + '&#58;')
     .replace(/@import/gi, v => '&#64;' + v.slice(1)).replace(/url\s*\(/gi, v => v.slice(0, -1) + '&#40;')
     .replace(/\b(?:on[a-z]+|style|src|href|srcset|action|formaction|data|poster)\s*=/gi, v => v.slice(0, -1) + '&#61;');
 }
