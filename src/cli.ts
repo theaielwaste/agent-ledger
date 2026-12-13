@@ -1,3 +1,4 @@
+import { analyze, formatSummary } from './analysis/index.js';
 import { attributeEvents, RoleConfigError } from './attribution/index.js';
 import type { NormalizedEvent } from './types/event.js';
 import { homedir } from 'node:os';
@@ -14,15 +15,17 @@ Usage: agent-ledger [options]
        agent-ledger scan [--claude-dir <path>] [--codex-dir <path>] [--opencode-dir <path>]
 
        agent-ledger attribute [--claude-dir <path>] [--codex-dir <path>] [--opencode-dir <path>] [--with-gh]
+       agent-ledger cost [--claude-dir <path>] [--codex-dir <path>] [--opencode-dir <path>] [--with-gh]
 
   scan           Count usage events in local logs
   attribute      Count local Git and role matches
+  cost           Estimate cost and quota waste
 
   -h, --help     Show this help
   -v, --version  Print the version
 
 Runs locally and read-only. Makes no network calls.
-Only 'attribute --with-gh' may use your own gh CLI to reach the network; it is off by default.
+Only 'attribute --with-gh' and 'cost --with-gh' may use your own gh CLI to reach the network; it is off by default.
 `;
 
 interface Output {
@@ -32,7 +35,7 @@ interface Output {
 
 const parsers = { 'claude-code': parseClaudeCode, 'codex-cli': parseCodexCli, opencode: parseOpenCode };
 
-async function attribute(dirs: ReturnType<typeof resolveDirs>, io: Output, context: ProviderContext, withGh: boolean) {
+async function report(command: 'attribute' | 'cost', dirs: ReturnType<typeof resolveDirs>, io: Output, context: ProviderContext, withGh: boolean) {
   const events: NormalizedEvent[] = [];
   for (const provider of PROVIDERS) {
     const { root, found } = dirs[provider];
@@ -42,7 +45,12 @@ async function attribute(dirs: ReturnType<typeof resolveDirs>, io: Output, conte
     }
   }
   try {
-    const { stats: s } = attributeEvents(events, { context, withGh });
+    const { items, stats: s } = attributeEvents(events, { context, withGh });
+    if (command === 'cost') {
+      const gh = withGh ? { lookups: s.ghLookups, errors: s.ghErrors } : null;
+      io.stdout(formatSummary(analyze(items), gh));
+      return 0;
+    }
     const roles = Object.keys(s.roles).sort().map(name => name + '=' + s.roles[name]);
     roles.push('unmatched=' + s.unmatched);
     io.stdout(`attribute: events=${s.events} repos=${s.repos}\n` +
@@ -103,14 +111,16 @@ export function run(argv: string[], io: Output, context?: ProviderContext) {
       strict: true,
     });
   } catch (error) {
-    const reject = argv.includes('scan') || argv.includes('attribute') || argv.some(arg => flags.some(flag => arg === '--' + flag))
+    const reject = argv.includes('scan') || argv.includes('attribute') || argv.includes('cost') ||
+      argv.some(arg => flags.some(flag => arg === '--' + flag))
       ? scanError : fail;
     return reject(error instanceof Error ? error.message.split('\n')[0]! : 'invalid option');
   }
   const [command, extra] = parsed.positionals;
-  const readsLogs = command === 'scan' || command === 'attribute';
+  const reports = command === 'attribute' || command === 'cost';
+  const readsLogs = command === 'scan' || reports;
   const withGh = parsed.values['with-gh'] === true;
-  if (withGh && command !== 'attribute') return scanError("--with-gh requires the 'attribute' command");
+  if (withGh && !reports) return scanError("--with-gh requires the 'attribute' command");
   if (readsLogs && extra !== undefined) return fail(`unknown command '${extra}'`);
   for (const flag of flags) {
     const value = parsed.values[flag];
@@ -121,7 +131,7 @@ export function run(argv: string[], io: Output, context?: ProviderContext) {
   if (readsLogs && !parsed.values.help && !parsed.values.version) {
     const ctx = context ?? { env: process.env, homedir: homedir(), platform: process.platform };
     const dirs = resolveDirs(parsed.values, ctx);
-    return command === 'scan' ? scan(dirs, io) : attribute(dirs, io, ctx, withGh);
+    return command === 'scan' ? scan(dirs, io) : report(command, dirs, io, ctx, withGh);
   }
   if (command !== undefined && !readsLogs) return fail(`unknown command '${command}'`);
   io.stdout(parsed.values.help || !parsed.values.version ? usage : getVersion() + '\n');

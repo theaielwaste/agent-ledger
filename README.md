@@ -79,3 +79,58 @@ Branch and model patterns are case-sensitive. `*` spans any characters,
 including slashes, and `?` matches one character. Provider names match exactly.
 Use at most 100 rules and 64 KiB. Invalid configuration stops attribution
 with exit code 2. Repositories without a known root use the defaults.
+
+## Cost and waste
+
+Run `agent-ledger cost` after building. It reads the same logs and role rules
+as `attribute` and prints a local, read-only report. Use `--claude-dir`,
+`--codex-dir` or `--opencode-dir` to choose directories. Only
+`agent-ledger cost --with-gh` enables GitHub lookups for this report.
+
+The first lines show estimated spend, token counts, tool calls and possible
+waste. Each event appears once per breakdown by tool (provider), role,
+branch and pull request. Branches and PRs are grouped by repository, but
+only the folder name is displayed. Each breakdown shows the top 20 groups
+by spend and combines the rest in an “other” row. Labels print as JSON string literals cut to 80 characters, with control, bidi and line-separator characters escaped as `\uXXXX`.
+
+### Pricing snapshot
+
+Version 1, dated 2026-12-13. Rates are USD per million tokens.
+
+| Model | Input | Output | Cache read | Short-lived cache write |
+| --- | ---: | ---: | ---: | ---: |
+| claude-fable-5-2 | 8 | 40 | 0.20 | 10 |
+| claude-opus-5-5 | 4 | 20 | 0.20 | 5 |
+| claude-sonnet-5-5 | 2 | 10 | 0.10 | 2.50 |
+| gpt-6.3-astra | 8 | 40 | 0.40 | 10 |
+| gpt-6.2-sol | 2 | 10 | 0.10 | 2.50 |
+| gpt-6.1-terra | 1 | 5 | 0.05 | 1.25 |
+| gpt-6-luna | 0.10 | 0.50 | 0.01 | 0.125 |
+
+The table is bundled and can go stale. Reasoning uses the output rate.
+Exact names and names ending in an additional hyphen and eight date digits
+match. Unknown and tiered models, including Haiku 5.5, appear as unpriced.
+Their tokens count, but their cost is excluded. The report lists up to ten
+distinct unpriced names. Prices omit long-lived cache writes, batch and
+priority adjustments. Totals use integer nano-dollars before rounding to
+six decimals, so displayed rows can differ from totals by rounding.
+
+### How to interpret waste
+
+These heuristics use token counts, time and Git attribution without comparing
+prompts. A flag suggests work to investigate. It cannot prove wasted spend.
+Within each provider session, the first applicable rule wins.
+
+1. **abandoned-session** counts the whole session when it has at least three
+   events and its final event has a known repository and branch, no commit or
+   PR, and the reason `no-commit-after-event`. The rule excludes `main` and
+   `master` as stand-ins for the default branch.
+2. **retry** counts the full cost of a nonempty repeat within 120 seconds
+   of the preceding event when the model and all five token counts match.
+3. **cache-miss** requires an earlier cache read or write, a gap of at most
+   300 seconds since the preceding event, no current cache reads and at least
+   5,000 input plus cache-write tokens. Only the excess over the cache-read
+   price counts as waste.
+
+The waste percentage uses priced spend. Unpriced events can still trigger
+flags and contribute waste tokens.

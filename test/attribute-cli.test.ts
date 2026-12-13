@@ -51,5 +51,5 @@ it('rejects misplaced flags and extra positionals and documents network opt-in',
     stderr: "agent-ledger: unknown command 'more'\nTry 'agent-ledger --help'.\n" });
   const { stdout } = await invoke(['--help']);
   expect(stdout).toContain('Runs locally and read-only. Makes no network calls.');
-  expect(stdout).toContain("Only 'attribute --with-gh' may use your own gh CLI to reach the network; it is off by default.");
+  expect(stdout).toContain("Only 'attribute --with-gh' and 'cost --with-gh' may use your own gh CLI to reach the network; it is off by default.");
 });
