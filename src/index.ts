@@ -4,3 +4,5 @@ export { getVersion } from './version.js';
 export * from './parsers/index.js';
 export * from './attribution/index.js';
 export { runGit, runGh, GIT_SUBCOMMANDS } from './git/runner.js';
+export * from './cost/index.js';
+export * from './analysis/index.js';
