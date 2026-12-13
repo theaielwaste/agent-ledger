@@ -10,7 +10,9 @@ it('keeps runtime code local-only', () => {
   expect(files.length).toBeGreaterThan(0);
   for (const file of files) {
     const source = readFileSync(join('src', file), 'utf8');
-    expect(source, file).not.toMatch(networkModule);
+    const listener = file === 'serve/server.ts';
+    if (listener) expect(source.match(/'node:http'/g)).toHaveLength(1);
+    expect(listener ? source.replace("'node:http'", '') : source, file).not.toMatch(networkModule);
     expect(source, file).not.toMatch(networkGlobal);
   }
 });

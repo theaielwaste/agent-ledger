@@ -134,3 +134,65 @@ Within each provider session, the first applicable rule wins.
 
 The waste percentage uses priced spend. Unpriced events can still trigger
 flags and contribute waste tokens.
+
+## Reports and dashboard
+
+Run `agent-ledger report` for cost and waste by tool, role, branch and pull
+request. The terminal shows the first 20 groups by spend and combines the
+remainder. The 20 largest waste flags can help you investigate retries,
+abandoned sessions and cache misses. These flags are heuristics. Costs are
+estimates from the bundled 2026-12-13 pricing snapshot. Unpriced events
+still count toward usage.
+
+```sh
+agent-ledger report --since 2026-02-01 --until 2026-02-07 --repo demo
+agent-ledger report --provider claude-code --provider codex-cli --json
+agent-ledger report --repo ./demo --repo sample --csv
+agent-ledger report --html report.html
+agent-ledger report --html report.html --force
+agent-ledger serve --port 0 --provider opencode
+agent-ledger report --claude-dir ./logs/claude --codex-dir ./logs/codex --opencode-dir ./logs/opencode
+agent-ledger report --with-gh
+```
+
+Both commands accept the same log directory overrides as `scan`. GitHub
+lookups are off by default. With `--with-gh` your own `gh` CLI may contact
+GitHub for pull request attribution. Lookup failures are counted.
+
+**Filters apply after waste detection.** A retry can count even when the
+earlier event falls outside the window. Use UTC dates (`YYYY-MM-DD`) or
+timestamps such as `2026-02-01T12:00:00.500Z`. Both endpoints are inclusive.
+A date alone starts at midnight for `--since` and includes the entire day
+for `--until`. A repo name matches the exact directory name. Use a path
+such as `./demo` for a particular checkout. Repeat `--repo` or `--provider`
+to accept any listed value. Different filter types must all match.
+Duplicates have no effect. Reports show only repository base names.
+
+Choose one output format per run.
+
+- `--json` prints `agent-ledger.report/1` with full group lists, token totals,
+  waste rules, unpriced models and up to 20 flagged events. Counts and
+  money are decimal strings to preserve precision.
+- `--csv` prints totals and all groups with CRLF line endings. Commas and
+  quotes are CSV-escaped. A leading apostrophe guards against spreadsheet
+  formula evaluation for cells starting with `=`, `+`, `-` or `@`.
+- `--html report.html` creates one self-contained file with mode `0600`,
+  inline charts and sortable tables. Each table shows up to 100 groups
+  plus a combined row. The page uses a hash-based Content-Security-Policy
+  and no external assets. Use `--force` only to replace an existing regular
+  file. The writer refuses symlinks, directories and multiply linked files.
+
+Labels use JSON escaping for controls, with additional escaping for DEL,
+C1, bidi controls and line separators. Terminal and HTML labels stop at
+80 UTF-16 units. HTML also escapes markup. JSON and CSV keep full labels.
+Reports can expose branch names and project details. **Do not publish them.**
+
+`agent-ledger serve` listens only on `127.0.0.1`, on port 8787 by default.
+Use `--port 0` for an available port or choose a port from 1 to 65535.
+Open the printed address in a browser. This is a snapshot with no
+automatic refresh. Press Ctrl-C to stop and restart to refresh.
+There is **no authentication**. Other users and processes on the same
+machine can read the page. For a private copy use `report --html` instead.
+
+Exit code `0` means success, `2` indicates invalid options, input directories
+or role configuration, and `1` indicates a write or listener failure.

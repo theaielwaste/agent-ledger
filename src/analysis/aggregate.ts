@@ -66,7 +66,11 @@ function record(groups: Map<string, Group>, value: Totals, key: Key, repoRoot: s
   add(group, value);
 }
 
-export function analyze(items: readonly AttributedEvent[], { price = findPrice }: AnalysisOptions = {}): Analysis {
+export interface AnalyzeOptions extends AnalysisOptions {
+  keep?: (item: AttributedEvent, index: number) => boolean;
+}
+
+export function analyze(items: readonly AttributedEvent[], { price = findPrice, keep }: AnalyzeOptions = {}): Analysis {
   // Resolve a model once so event totals and waste always use the same price.
   const prices = new Map<string, ReturnType<typeof price>>();
   function lookup(model: string) {
@@ -80,7 +84,12 @@ export function analyze(items: readonly AttributedEvent[], { price = findPrice }
   const branch = new Map<string, Group>(), pr = new Map<string, Group>();
   const unpriced = new Set<string>();
   let wasteTokens = 0n;
-  items.forEach(({ event, attribution }, i) => {
+  items.forEach((item, i) => {
+    if (keep && !keep(item, i)) {
+      flags[i] = null;
+      return;
+    }
+    const { event, attribution } = item;
     const nano = estimateCostNano(event, lookup(event.model));
     if (nano === null) unpriced.add(event.model);
     const flag = flags[i];

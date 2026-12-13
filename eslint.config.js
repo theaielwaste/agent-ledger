@@ -41,4 +41,11 @@ export default [
     files: ['src/parsers/opencode.ts'],
     rules: { 'no-restricted-syntax': 'off' },
   },
+  {
+    files: ['src/serve/server.ts'],
+    rules: {
+      'no-restricted-imports': restricted([...common, ...aliases('child_process')]
+        .filter(name => !aliases('http').includes(name))),
+    },
+  },
 ];
