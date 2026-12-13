@@ -52,11 +52,20 @@ export function runGit(args: readonly string[], cwd: string, context: ProviderCo
   if (!allowed(args)) return { ok: false, reason: 'not-allowed' };
   const env = {
     PATH: context.env.PATH, LC_ALL: 'C', GIT_CONFIG_NOSYSTEM: '1', GIT_CONFIG_GLOBAL: devNull,
+    // Deny transports too, including on Git versions without the lazy object guard.
+    GIT_NO_LAZY_FETCH: '1', GIT_ALLOW_PROTOCOL: '',
     GIT_OPTIONAL_LOCKS: '0', GIT_TERMINAL_PROMPT: '0', GIT_PAGER: 'cat',
   };
   const ms = options.timeoutMs;
   const timeout = ms && Number.isSafeInteger(ms) && ms > 0 ? Math.min(ms, 10000) : 10000;
-  return execute('git', ['-c', 'core.fsmonitor=false', ...args], cwd, env, timeout, 16 * 1024 * 1024);
+  // Local repository config still applies even with global and system config disabled.
+  return execute('git', [
+    '-c', 'core.fsmonitor=false',
+    '-c', 'log.showSignature=false',
+    '-c', 'gpg.program=/nonexistent',
+    '-c', 'core.sshCommand=false',
+    ...args,
+  ], cwd, env, timeout, 16 * 1024 * 1024);
 }
 
 export function runGh(branch: string, cwd: string, context: ProviderContext): Result {
