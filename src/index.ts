@@ -6,3 +6,4 @@ export * from './attribution/index.js';
 export { runGit, runGh, GIT_SUBCOMMANDS } from './git/runner.js';
 export * from './cost/index.js';
 export * from './analysis/index.js';
+export * from './report/index.js';

@@ -4,36 +4,46 @@ import { add, dimensions, emptyTotals } from './aggregate.js';
 import type { Analysis, Dimension, Group, Totals } from './aggregate.js';
 import { WASTE_RULES } from './waste.js';
 
-const ROW_LIMIT = 20;
+export const ROW_LIMIT = 20;
 const MODEL_LIMIT = 10;
 
-function quote(value: string): string {
+export function quote(value: string): string {
+  return escapeText(value.slice(0, 80));
+}
+
+export function escapeText(value: string): string {
+  return escapeHazards(JSON.stringify(value));
+}
+
+export function escapeHazards(text: string): string {
   // JSON leaves DEL, C1, bidi controls and line separators unescaped.
-  return JSON.stringify(value.slice(0, 80)).replace(
+  return text.replace(
     /[\u007f-\u009f\u061c\u200e\u200f\u2028-\u202e\u2066-\u2069]/g,
     char => '\\u' + char.charCodeAt(0).toString(16).padStart(4, '0'),
   );
 }
 
-function usd(nano: bigint) {
+export function usd(nano: bigint) {
   const micro = (nano + 500n) / 1000n;
   return (micro / 1000000n) + '.' + String(micro % 1000000n).padStart(6, '0');
 }
 
-function percent(waste: bigint, total: bigint) {
+export function percent(waste: bigint, total: bigint) {
   const tenths = total === 0n ? 0n : (waste * 2000n + total) / (2n * total);
   return (tenths / 10n) + '.' + (tenths % 10n);
 }
 
+export function keyLabel(dim: Dimension, key: Group['key']) {
+  if (key === null) return dim === 'role' ? '(unmatched)' : '(none)';
+  return typeof key === 'number' ? '#' + key : quote(key);
+}
+
+export function repoLabel(repoRoot: string | null) {
+  return repoRoot === null ? '(none)' : quote(basename(repoRoot));
+}
+
 function label(dim: Dimension, { key, repoRoot }: Group) {
-  let text: string;
-  if (key === null) text = dim === 'role' ? '(unmatched)' : '(none)';
-  else if (typeof key === 'number') text = '#' + key;
-  else text = quote(key);
-  if (dim === 'branch' || dim === 'pr') {
-    text += ' repo=' + (repoRoot === null ? '(none)' : quote(basename(repoRoot)));
-  }
-  return text;
+  return keyLabel(dim, key) + (dim === 'branch' || dim === 'pr' ? ' repo=' + repoLabel(repoRoot) : '');
 }
 
 function row(dim: Dimension, name: string, t: Totals) {
