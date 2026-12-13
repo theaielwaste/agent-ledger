@@ -16,7 +16,7 @@ it('supports populated config entries', () => {
     version: 1,
     sources: [{ provider: 'opencode', path: '/example/log' }],
     repos: ['/example/repo'],
-    roles: [{ role: 'builder', pattern: 'feat/*' }],
+    roles: [{ role: 'builder', match: { branch: 'feat/*' } }],
     pricing: { demo: { inputPerMTokUsd: 1, outputPerMTokUsd: 2, cacheReadPerMTokUsd: 0 } },
   };
   expect(config.sources[0]?.provider).toBe('opencode');

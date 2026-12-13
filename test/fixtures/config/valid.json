@@ -1,0 +1,1 @@
+{"version":1,"roles":[{"role":"architect","match":{"branch":"spec/*"}},{"role":"builder","match":{"branch":"feat/*","provider":"claude-code"}},{"role":"reviewer","match":{"model":"example-review-*"}}]}
