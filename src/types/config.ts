@@ -5,10 +5,15 @@ export interface SourceConfig {
   path: string;
 }
 
-// Provisional until attribution (T-3) and pricing (T-4) are implemented.
+export interface RoleMatch {
+  branch?: string;
+  model?: string;
+  provider?: Provider;
+}
+
 export interface RoleRule {
   role: string;
-  pattern: string;
+  match: RoleMatch;
 }
 
 export interface ModelPricing {

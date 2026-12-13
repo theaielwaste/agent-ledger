@@ -37,3 +37,45 @@ An invalid explicit directory exits with code 2.
   unreadable because even a read-only connection can change those files. Real OpenCode layouts remain unverified.
 - Paths are recorded working directories. Cost, role and fork attribution
   are omitted. Symbolic links within the selected roots are skipped.
+
+## Attributing events
+
+Run `agent-ledger attribute` with the same directory flags as `scan`. The four
+summary lines count events, Git matches, roles and optional GitHub lookups.
+The default is local and read-only. Use Git 2.32 or newer. Global and system
+Git configuration are ignored, including ownership exceptions. Missing or
+inaccessible repositories count as unattributed.
+
+The first commit at or after an event on its recorded branch is an estimate.
+The search checks up to 1,000 commits and 5,000 first-parent history entries.
+Claude can record a branch, Codex records its starting branch and OpenCode
+has none. Missing branches cannot be matched to commits or pull requests.
+Squash and rebase merges have no local merge commit to match. Use
+`agent-ledger attribute --with-gh` to let your own authenticated GitHub CLI
+query up to 20 pull requests per eligible branch. This sends branch names
+to GitHub. Lookup failures leave local matches intact.
+
+### Role rules
+
+By default, branch prefixes select a role. Unmatched events keep their role.
+
+| Role | Prefixes before the slash |
+| --- | --- |
+| architect | spec, plan, design, architect |
+| builder | feat, feature, fix, bugfix, hotfix, build |
+| reviewer | review |
+| tester | test, tests, qa |
+| docs | docs, doc |
+| maintainer | chore, ci, refactor |
+
+A regular UTF-8 file named `.agent-ledger.json` at the repository root replaces
+the defaults. The first rule matching all its fields wins. For example,
+
+```json
+{"version":1,"roles":[{"role":"builder","match":{"branch":"feat/*","provider":"claude-code"}}]}
+```
+
+Branch and model patterns are case-sensitive. `*` spans any characters,
+including slashes, and `?` matches one character. Provider names match exactly.
+Use at most 100 rules and 64 KiB. Invalid configuration stops attribution
+with exit code 2. Repositories without a known root use the defaults.
