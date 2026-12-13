@@ -91,7 +91,7 @@ The first lines show estimated spend, token counts, tool calls and possible
 waste. Each event appears once per breakdown by tool (provider), role,
 branch and pull request. Branches and PRs are grouped by repository, but
 only the folder name is displayed. Each breakdown shows the top 20 groups
-by spend and combines the rest in an “other” row. Labels stop at 80 characters.
+by spend and combines the rest in an “other” row. Labels print as JSON string literals cut to 80 characters, with control, bidi and line-separator characters escaped as `\uXXXX`.
 
 ### Pricing snapshot
 

@@ -6,7 +6,14 @@ import { WASTE_RULES } from './waste.js';
 
 const ROW_LIMIT = 20;
 const MODEL_LIMIT = 10;
-const cut = (value: string) => value.slice(0, 80);
+
+function quote(value: string): string {
+  // JSON leaves DEL, C1, bidi controls and line separators unescaped.
+  return JSON.stringify(value.slice(0, 80)).replace(
+    /[\u007f-\u009f\u061c\u200e\u200f\u2028-\u202e\u2066-\u2069]/g,
+    char => '\\u' + char.charCodeAt(0).toString(16).padStart(4, '0'),
+  );
+}
 
 function usd(nano: bigint) {
   const micro = (nano + 500n) / 1000n;
@@ -22,9 +29,9 @@ function label(dim: Dimension, { key, repoRoot }: Group) {
   let text: string;
   if (key === null) text = dim === 'role' ? '(unmatched)' : '(none)';
   else if (typeof key === 'number') text = '#' + key;
-  else text = JSON.stringify(cut(key));
+  else text = quote(key);
   if (dim === 'branch' || dim === 'pr') {
-    text += ' repo=' + (repoRoot === null ? '(none)' : JSON.stringify(cut(basename(repoRoot))));
+    text += ' repo=' + (repoRoot === null ? '(none)' : quote(basename(repoRoot)));
   }
   return text;
 }
@@ -47,8 +54,8 @@ export function formatSummary(analysis: Analysis, gh: { lookups: number; errors:
     const r = rules[rule];
     lines.push(`waste_rule ${rule} events=${r.events} sessions=${r.sessions} tokens=${r.tokens} usd=${usd(r.nano)}`);
   }
-  const models = unpricedModels.slice(0, MODEL_LIMIT).map(cut);
-  lines.push(`unpriced_models: ${JSON.stringify(models)} more=${unpricedModels.length - models.length}`);
+  const models = unpricedModels.slice(0, MODEL_LIMIT).map(quote);
+  lines.push(`unpriced_models: [${models.join(',')}] more=${unpricedModels.length - models.length}`);
   for (const dim of dimensions) {
     const all = groups[dim];
     for (const group of all.slice(0, ROW_LIMIT)) lines.push(row(dim, label(dim, group), group));

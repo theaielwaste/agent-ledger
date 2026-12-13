@@ -1,8 +1,8 @@
-import { existsSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { expect, it } from 'vitest';
 import { run, type ProviderContext } from '../src/index.js';
-import { context, event, fakeGh, repo, temp } from './git/helpers.js';
+import { context, event, fakeGh, git, repo, temp } from './git/helpers.js';
 
 async function invoke(args: string[], ctx: ProviderContext = context()) {
   let stdout = '', stderr = '', writes = 0;
@@ -86,4 +86,23 @@ it('preserves scan and attribute output', async () => {
     'attribute: events=1 repos=1', 'git: repo=1 branch=1 commit=1 pr=0 unattributed=0',
     'roles: builder=1 unmatched=0', 'gh: off', '',
   ].join('\n'));
+});
+
+it('escapes controls, bidi marks and separators in cost labels', async () => {
+  const root = join(temp(), 'repo\u0085\u202e');
+  mkdirSync(root);
+  git(root, ['init', '-q', '-b', 'main']);
+  const logs = temp();
+  const record = JSON.stringify({
+    type: 'assistant', timestamp: '2026-02-01T07:30:00Z', sessionId: 'example', cwd: root,
+    gitBranch: 'fix/\u009b\u202e\u2028\u2029x',
+    message: { model: 'model\u009d\u2066\u2028\u2029y', usage: { input_tokens: 1 } },
+  });
+  writeFileSync(join(logs, 'labels.jsonl'), record.replaceAll('\u2028', '\\u2028').replaceAll('\u2029', '\\u2029'));
+  const { code, stderr, stdout } = await invoke(['cost', '--claude-dir', logs]);
+  expect(code).toBe(0);
+  expect(stderr).toBe('');
+  expect(stdout).toMatch(/^[\x20-\x7e\n]*$/);
+  expect(stdout).toContain('\nbranch "fix/\\u009b\\u202e\\u2028\\u2029x" repo="repo\\u0085\\u202e" events=');
+  expect(stdout).toContain('\nunpriced_models: ["model\\u009d\\u2066\\u2028\\u2029y"] more=0\n');
 });
