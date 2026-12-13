@@ -1,0 +1,1 @@
+{"id":"msg_l1","sessionID":"ses_leg1","role":"assistant","time":{"created":1767398400000},"modelID":"example-oc-3","path":{"cwd":"/example/repo"},"tokens":{"input":3,"output":4,"reasoning":0,"cache":{"read":0,"write":0}}}

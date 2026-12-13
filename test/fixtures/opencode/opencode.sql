@@ -1,0 +1,15 @@
+CREATE TABLE session (id TEXT PRIMARY KEY, directory TEXT);
+CREATE TABLE message (id TEXT PRIMARY KEY, session_id TEXT, data TEXT);
+CREATE TABLE part (id TEXT PRIMARY KEY, message_id TEXT, data TEXT);
+INSERT INTO session VALUES ('ses_oc1', '/example/repo');
+INSERT INTO message VALUES ('msg_m1', 'ses_oc1', '{"role":"assistant","time":{"created":1767312000000},"modelID":"example-oc-1","path":{"cwd":"/example/repo","root":"/example/repo"},"tokens":{"input":100,"output":50,"reasoning":5,"cache":{"read":10,"write":2}}}');
+INSERT INTO message VALUES ('msg_m2', 'ses_oc1', '{"role":"assistant","time":{"created":1767312060000},"modelID":"example-oc-2","tokens":{"input":7,"output":8,"reasoning":0,"cache":{"read":0,"write":0}}}');
+INSERT INTO message VALUES ('msg_m3', 'ses_oc1', '{"role":"user","time":{"created":1767312070000}}');
+INSERT INTO message VALUES ('msg_m4', 'ses_oc1', '{"role":"assistant","time":{"created":1767312080000},"modelID":"example-oc-1"}');
+INSERT INTO message VALUES ('msg_m5', 'ses_oc1', '{"role":"assistant","time":{"created":1767312090000},"modelID":"  ","tokens":{"input":1,"output":1,"reasoning":0,"cache":{"read":0,"write":0}}}');
+INSERT INTO message VALUES ('msg_m6', 'ses_oc1', '{broken');
+INSERT INTO message VALUES ('msg_m7', 'ses_missing', '{"role":"assistant","time":{"created":1767312100000},"modelID":"example-oc-1","tokens":{"input":1,"output":1,"reasoning":0,"cache":{"read":0,"write":0}}}');
+INSERT INTO part VALUES ('prt_1', 'msg_m1', '{"type":"tool"}');
+INSERT INTO part VALUES ('prt_2', 'msg_m1', '{"type":"tool"}');
+INSERT INTO part VALUES ('prt_3', 'msg_m1', '{"type":"text"}');
+INSERT INTO part VALUES ('prt_4', 'msg_m2', '{"type":"text"}');
