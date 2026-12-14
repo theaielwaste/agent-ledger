@@ -14,7 +14,7 @@ function instant(name: 'since' | 'until', value?: string) {
   if (value === undefined) return name === 'since' ? -Infinity : Infinity;
   const iso = value.length === 10 ? value + 'T00:00:00Z' : value;
   const time = Date.parse(iso);
-  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z$/.test(iso) ||
+  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,9})?Z$/.test(iso) ||
       !Number.isFinite(time) || new Date(time).toISOString().slice(0, 19) !== iso.slice(0, 19)) {
     throw new Error('--' + name + ': invalid date ' + quote(value) + ' (use YYYY-MM-DD or YYYY-MM-DDTHH:MM:SSZ)');
   }

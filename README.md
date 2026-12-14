@@ -162,6 +162,7 @@ GitHub for pull request attribution. Lookup failures are counted.
 **Filters apply after waste detection.** A retry can count even when the
 earlier event falls outside the window. Use UTC dates (`YYYY-MM-DD`) or
 timestamps such as `2026-02-01T12:00:00.500Z`. Both endpoints are inclusive.
+Fractional seconds accept 1 to 9 digits, truncated to milliseconds.
 A date alone starts at midnight for `--since` and includes the entire day
 for `--until`. A repo name matches the exact directory name. Use a path
 such as `./demo` for a particular checkout. Repeat `--repo` or `--provider`
@@ -181,9 +182,12 @@ Choose one output format per run.
   plus a combined row. The page uses a hash-based Content-Security-Policy
   and no external assets. Use `--force` only to replace an existing regular
   file. The writer refuses symlinks, directories and multiply linked files.
+  On failure, a newly created file is removed if it still matches the open file,
+  but with `--force` the old contents may already have been replaced.
 
 Labels use JSON escaping for controls, with additional escaping for DEL,
-C1, bidi controls and line separators. Terminal and HTML labels stop at
+C1, line separators, bidi controls, zero-width characters and other invisible
+format characters. Terminal and HTML labels stop at
 80 UTF-16 units. HTML also escapes markup. JSON and CSV keep full labels.
 Reports can expose branch names and project details. **Do not publish them.**
 
