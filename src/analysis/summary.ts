@@ -16,10 +16,9 @@ export function escapeText(value: string): string {
 }
 
 export function escapeHazards(text: string): string {
-  // JSON leaves DEL, C1, bidi controls and line separators unescaped.
-  return text.replace(
-    /[\u007f-\u009f\u061c\u200e\u200f\u2028-\u202e\u2066-\u2069]/g,
-    char => '\\u' + char.charCodeAt(0).toString(16).padStart(4, '0'),
+  // JSON escapes encode UTF-16 units, including both halves of an astral tag.
+  return text.replace(/[\u007f-\u009f\u2028\u2029\p{Cf}]/gu, char =>
+    char.split('').map(unit => '\\u' + unit.charCodeAt(0).toString(16).padStart(4, '0')).join(''),
   );
 }
 

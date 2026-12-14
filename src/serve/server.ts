@@ -31,7 +31,7 @@ export function startServer({ port, html, csp }: Snapshot): Promise<Listener> {
 
   // Check Host ourselves so missing and duplicate values receive the same refusal.
   const server = createServer({ maxHeaderSize: 8192, headersTimeout: 5000, requestTimeout: 10000,
-    requireHostHeader: false }, respond);
+    connectionsCheckingInterval: 1000, requireHostHeader: false }, respond);
   server.maxConnections = 32;
   server.on('checkContinue', respond);
   server.on('checkExpectation', respond);
@@ -50,7 +50,7 @@ export function startServer({ port, html, csp }: Snapshot): Promise<Listener> {
     });
   }
   return new Promise((resolve, reject) => {
-    server.once('error', reject);
+    server.on('error', reject);
     server.listen(port, '127.0.0.1', () => {
       const addr = server.address();
       if (!addr || typeof addr === 'string' || addr.address !== '127.0.0.1') {

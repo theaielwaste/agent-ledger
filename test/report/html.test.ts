@@ -32,3 +32,15 @@ it('keeps URL and active attribute fragments out of the HTML source', () => {
   const html = renderHtml(sample(item(0, { att: { branch: 'https://example.invalid src=x onload=x' } })));
   expect(html).not.toMatch(/:\/\/|src=|onload=/);
 });
+
+for (const dimension of ['branch', 'role']) {
+  // The suffix in metadata:x is also encoded. It renders identically.
+  it.each(['javascript:alert(1)', 'JaVaScRiPt:x', 'data:text/html,x', 'DATA:x',
+    'vbscript:x', 'VbScRiPt:x', 'prefix/javascript:x', 'metadata:x', 'feat/login'])(
+    'neutralises schemes throughout the HTML for ' + dimension + ' %s', label => {
+      const row = item(0, dimension === 'branch' ? { att: { branch: label } } : { role: label });
+      const html = renderHtml(sample(row));
+      expect(html).not.toMatch(/(?:javascript|data|vbscript):/i);
+      expect(html).toContain(label.replace(':', '&#58;'));
+    });
+}

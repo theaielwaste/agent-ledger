@@ -1,4 +1,4 @@
-import { closeSync, constants, fchmodSync, fstatSync, ftruncateSync, lstatSync, openSync, statSync, writeSync } from 'node:fs';
+import { closeSync, constants, fchmodSync, fstatSync, ftruncateSync, lstatSync, openSync, statSync, unlinkSync, writeSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { quote } from '../analysis/summary.js';
 
@@ -20,9 +20,11 @@ export function writeHtmlFile(path: string, html: string, force = false) {
   const fd = existing
     ? openSync(path, constants.O_WRONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK)
     : openSync(path, 'wx', 0o600);
+  let info: ReturnType<typeof fstatSync> | undefined;
+  let failed = false;
   try {
     // Verify the opened inode before changing permissions or truncating anything.
-    const info = fstatSync(fd);
+    info = fstatSync(fd);
     if (!info.isFile() || info.nlink !== 1 || (existing && (info.dev !== existing.dev || info.ino !== existing.ino))) {
       throw Object.assign(new Error('Unsafe target'), { code: 'EPERM' });
     }
@@ -34,7 +36,22 @@ export function writeHtmlFile(path: string, html: string, force = false) {
       pos += count;
     }
     return bytes.length;
+  } catch (error) {
+    failed = true;
+    if (!existing && info) {
+      try {
+        const current = lstatSync(path);
+        if (current.dev === info.dev && current.ino === info.ino) unlinkSync(path);
+      } catch {
+        // Cleanup is best effort. Preserve the original write error.
+      }
+    }
+    throw error;
   } finally {
-    closeSync(fd);
+    if (failed) {
+      try { closeSync(fd); } catch { /* Preserve the original error. */ }
+    } else {
+      closeSync(fd);
+    }
   }
 }
