@@ -82,20 +82,66 @@ with exit code 2. Repositories without a known root use the defaults.
 
 ## Cost and waste
 
-Run `agent-ledger cost` after building. It reads the same logs and role rules
-as `attribute` and prints a local, read-only report. Use `--claude-dir`,
-`--codex-dir` or `--opencode-dir` to choose directories. Only
-`agent-ledger cost --with-gh` enables GitHub lookups for this report.
+You can estimate what your AI coding tools cost and see which work deserves a closer look.
 
-The first lines show estimated spend, token counts, tool calls and possible
-waste. Each event appears once per breakdown by tool (provider), role,
-branch and pull request. Branches and PRs are grouped by repository, but
-only the folder name is displayed. Each breakdown shows the top 20 groups
-by spend and combines the rest in an “other” row. Labels print as JSON string literals cut to 80 characters, with control, bidi and line-separator characters escaped as `\uXXXX`.
+- **Token**: A small piece of text that AI services count and bill for.
+  At the same rate, more tokens cost more.
+- **Model**: The specific AI system you use, such as `claude-opus-5-5`.
+  Prices vary by model.
+- **Input tokens**: Text you or your coding tool send to the model.
+- **Output tokens**: Text the model writes back. The estimate also prices
+  reasoning (the model's internal work) at the output rate.
+- **Cache read**: The model reuses text stored earlier.
+  This costs much less than sending the same text as ordinary input.
+- **Cache write**: The model stores text for reuse.
+  This costs a little more than ordinary input.
+- **AI cost** (also called spend): An estimate in US dollars (USD).
+  The tool multiplies each token count by its bundled price.
+  Your actual bill may differ.
+- **Provider**: The coding tool that wrote the log, `claude-code`,
+  `codex-cli` or `opencode`. Reports call this column “tool”.
+- **Session**: One continuous conversation with a single provider.
+- **Tool call**: An action the AI asks a tool to perform, such as
+  editing a file or running a command.
+- **Event**: One model reply in the log, including token counts and tool calls.
+- **Unpriced**: The table has no price for the model.
+  Its tokens still count, but the estimate leaves out its cost.
+- **Waste flag**: A hint that an event may have cost money for little result.
+  A flag cannot prove waste.
+- **Abandoned session**: A conversation ends on a project branch with
+  no matching saved change or request to merge the work.
+- **Retry**: A reply looks like a repeat because the model and token counts
+  match the previous reply.
+- **Cache miss**: A large request uses no stored text even though the
+  session used the cache earlier.
+
+### Read your cost summary
+
+After building, run `agent-ledger cost` for a local, read-only report.
+It uses the same logs and role rules as `attribute`.
+Choose log folders with `--claude-dir`, `--codex-dir` or `--opencode-dir`.
+Only `agent-ledger cost --with-gh` enables GitHub lookups for this summary.
+
+The first lines show estimated spend, token counts, tool calls and possible waste.
+Each event appears once in each breakdown by tool, role, branch or pull request.
+A branch is a line of work in a project.
+A pull request (PR) asks to merge changes.
+The report groups branches and PRs by repository (the project under Git).
+It shows only the folder name.
+
+Each breakdown lists the top 20 groups by spend.
+An “other” row combines the rest.
+Labels appear as JSON strings (quoted text for programs), cut to 80 characters.
+The report shows special characters as `\uXXXX` codes.
+These include control characters, line separators and bidi controls
+(characters that change text direction).
 
 ### Pricing snapshot
 
-Version 1, dated 2026-12-13. Rates are USD per million tokens.
+You can use this table to see how the estimate changes with the model and the kind of token.
+
+Version 1 is dated 2026-12-13. Rates are USD per million tokens.
+The bundled table can go stale.
 
 | Model | Input | Output | Cache read | Short-lived cache write |
 | --- | ---: | ---: | ---: | ---: |
@@ -107,42 +153,69 @@ Version 1, dated 2026-12-13. Rates are USD per million tokens.
 | gpt-6.1-terra | 1 | 5 | 0.05 | 1.25 |
 | gpt-6-luna | 0.10 | 0.50 | 0.01 | 0.125 |
 
-The table is bundled and can go stale. Reasoning uses the output rate.
-Exact names and names ending in an additional hyphen and eight date digits
-match. Unknown and tiered models, including Haiku 5.5, appear as unpriced.
-Their tokens count, but their cost is excluded. The report lists up to ten
-distinct unpriced names. Prices omit long-lived cache writes, batch and
-priority adjustments. Totals use integer nano-dollars before rounding to
-six decimals, so displayed rows can differ from totals by rounding.
+- Reasoning uses the output rate.
+- An exact model name matches. A name also matches if it adds a hyphen
+  followed by eight date digits.
+- Unknown models and tiered models (those with multiple price levels)
+  are unpriced. These include Haiku 5.5. Their tokens count, but their
+  cost is excluded. The summary lists up to ten distinct unpriced names.
+- Prices omit long-lived cache writes and adjustments for batch or priority work.
+- The tool adds exact amounts in tiny units before rounding to six decimals.
+  Rounding can make displayed rows add up to slightly more or less than the total.
 
 ### How to interpret waste
 
-These heuristics use token counts, time and Git attribution without comparing
-prompts. A flag suggests work to investigate. It cannot prove wasted spend.
-Within each provider session, the first applicable rule wins.
+You can check why a reply or an entire conversation was flagged before deciding whether the work was useful.
 
-1. **abandoned-session** counts the whole session when it has at least three
-   events and its final event has a known repository and branch, no commit or
-   PR, and the reason `no-commit-after-event`. The rule excludes `main` and
-   `master` as stand-ins for the default branch.
-2. **retry** counts the full cost of a nonempty repeat within 120 seconds
-   of the preceding event when the model and all five token counts match.
-3. **cache-miss** requires an earlier cache read or write, a gap of at most
-   300 seconds since the preceding event, no current cache reads and at least
-   5,000 input plus cache-write tokens. Only the excess over the cache-read
-   price counts as waste.
+A flag is a hint to investigate. It cannot prove waste.
+The rules use token counts, timing and Git records of changes.
+They never compare prompts (the requests you sent).
+Within each provider's session, the first applicable rule wins.
 
-The waste percentage uses priced spend. Unpriced events can still trigger
-flags and contribute waste tokens.
+1. **abandoned-session** counts the whole session if all these conditions hold.
+   - The session has at least three events.
+   - The final event has a known repository and branch.
+     The rule excludes `main` and `master` as likely default branches
+     (the project's usual starting point).
+   - The final event has no matching commit (saved change) or PR.
+     Its recorded reasons include `no-commit-after-event`.
+2. **retry** counts the full cost of a nonempty repeat.
+   - It follows the previous event within 120 seconds and uses the same model.
+   - All five token counts match the previous event.
+     These are input, output, cache read, cache write and reasoning.
+   - At least one count is above zero.
+3. **cache-miss** counts only the extra cost above the cache-read price.
+   - The session had an earlier cache read or write.
+   - At most 300 seconds have passed since the previous event.
+   - The current event has no cache reads.
+   - Input and cache-write tokens together total at least 5,000.
+
+The waste percentage divides estimated waste cost by priced spend.
+Unpriced events can still trigger flags and add waste tokens.
 
 ## Reports and dashboard
 
-Run `agent-ledger report` for cost and waste by tool, role, branch and pull
-request. The terminal shows the first 20 groups by spend and combines the
-remainder. The 20 largest waste flags can help you investigate retries,
-abandoned sessions and cache misses. These flags are heuristics. Costs are
-estimates from the bundled 2026-12-13 pricing snapshot. Unpriced events
-still count toward usage.
+You can compare spending across projects, narrow the results and choose how to view them.
+
+See [Cost and waste](#cost-and-waste) for definitions and flag rules.
+Run `agent-ledger report` to compare cost and waste by tool, role, branch and pull request.
+The terminal shows the first 20 groups by spend in each breakdown.
+It combines the rest in one row.
+
+The 20 largest waste flags give you hints about what to investigate.
+They cannot prove waste. Cost estimates use the bundled 2026-12-13 prices.
+Unpriced events still count toward usage.
+
+| Column | What it tells you |
+| --- | --- |
+| `EVENTS` | How many replies the log recorded |
+| `TOKENS` | Total tokens across all five counts |
+| `COST_USD` | Estimated cost in dollars |
+| `WASTE_USD` | Estimated cost flagged as possible waste |
+| `WASTE_PCT` | Share of priced spend flagged as possible waste |
+| `UNPRICED` | Number of events without a model price |
+
+### Examples
 
 ```sh
 agent-ledger report --since 2026-02-01 --until 2026-02-07 --repo demo
@@ -155,48 +228,81 @@ agent-ledger report --claude-dir ./logs/claude --codex-dir ./logs/codex --openco
 agent-ledger report --with-gh
 ```
 
-Both commands accept the same log directory overrides as `scan`. GitHub
-lookups are off by default. With `--with-gh` your own `gh` CLI may contact
-GitHub for pull request attribution. Lookup failures are counted.
+Both commands accept the same log folder options as `scan`.
+GitHub lookups are off by default. With `--with-gh`, your local `gh` command
+may contact GitHub to match events to pull requests.
+Both commands count lookup failures.
 
-**Filters apply after waste detection.** A retry can count even when the
-earlier event falls outside the window. Use UTC dates (`YYYY-MM-DD`) or
-timestamps such as `2026-02-01T12:00:00.500Z`. Both endpoints are inclusive.
-Fractional seconds accept 1 to 9 digits, truncated to milliseconds.
-A date alone starts at midnight for `--since` and includes the entire day
-for `--until`. A repo name matches the exact directory name. Use a path
-such as `./demo` for a particular checkout. Repeat `--repo` or `--provider`
-to accept any listed value. Different filter types must all match.
-Duplicates have no effect. Reports show only repository base names.
+### Narrow the results
 
-Choose one output format per run.
+**Filters apply after waste detection.** A retry can count even if
+the previous event falls outside your date range.
 
-- `--json` prints `agent-ledger.report/1` with full group lists, token totals,
-  waste rules, unpriced models and up to 20 flagged events. Counts and
-  money are decimal strings to preserve precision.
-- `--csv` prints totals and all groups with CRLF line endings. Commas and
-  quotes are CSV-escaped. A leading apostrophe guards against spreadsheet
-  formula evaluation for cells starting with `=`, `+`, `-` or `@`.
-- `--html report.html` creates one self-contained file with mode `0600`,
-  inline charts and sortable tables. Each table shows up to 100 groups
-  plus a combined row. The page uses a hash-based Content-Security-Policy
-  and no external assets. Use `--force` only to replace an existing regular
-  file. The writer refuses symlinks, directories and multiply linked files.
-  On failure, a newly created file is removed if it still matches the open file,
-  but with `--force` the old contents may already have been replaced.
+- Use UTC (Coordinated Universal Time) dates such as `YYYY-MM-DD`
+  or timestamps such as `2026-02-01T12:00:00.500Z`.
+  Both ends are inclusive.
+- With a date alone, `--since` starts at midnight.
+  The `--until` date includes the entire day.
+  Fractional seconds take 1 to 9 digits. The tool drops digits beyond milliseconds.
+- A repository name must match the exact directory name.
+  Use a path such as `./demo` to select a particular copy.
+  Reports show only base names (the final folder names).
+- Repeat `--repo` or `--provider` to accept any listed value of that type.
+  Different filter types must all match. Duplicates have no effect.
 
-Labels use JSON escaping for controls, with additional escaping for DEL,
-C1, line separators, bidi controls, zero-width characters and other invisible
-format characters. Terminal and HTML labels stop at
-80 UTF-16 units. HTML also escapes markup. JSON and CSV keep full labels.
-Reports can expose branch names and project details. **Do not publish them.**
+### Choose one output format per run
 
-`agent-ledger serve` listens only on `127.0.0.1`, on port 8787 by default.
-Use `--port 0` for an available port or choose a port from 1 to 65535.
-Open the printed address in a browser. This is a snapshot with no
-automatic refresh. Press Ctrl-C to stop and restart to refresh.
-There is **no authentication**. Other users and processes on the same
-machine can read the page. For a private copy use `report --html` instead.
+Reports can expose branch names and project details.
 
-Exit code `0` means success, `2` indicates invalid options, input directories
-or role configuration, and `1` indicates a write or listener failure.
+**Do not publish them.**
+
+- **For programs**, `--json` prints JSON (structured data for programs)
+  in the `agent-ledger.report/1` format. It includes all groups, token totals,
+  waste rules, unpriced models and up to 20 flagged events.
+  Counts and money appear as decimal text to preserve precision.
+- **For spreadsheets**, `--csv` prints CSV (comma-separated values)
+  with totals and all groups. Each row ends with CRLF (carriage return and line feed).
+  The tool quotes fields containing commas and doubles embedded quotes.
+  It adds a leading apostrophe to cells starting with `=`, `+`, `-` or `@`.
+  This helps prevent spreadsheets from treating them as formulas.
+- **For a browser**, `--html report.html` saves one self-contained file.
+  Mode `0600` gives only the owner read and write access.
+  The file includes charts and sortable tables with no external assets.
+  Each table shows up to 100 groups plus a row combining the rest.
+  A hash-based Content-Security-Policy (a browser rule that checks content
+  fingerprints) limits which scripts and styles can run.
+
+Use `--force` only to replace an existing regular file.
+The writer refuses symlinks (paths pointing to other paths), directories
+and multiply linked files (the same file under several names).
+If writing fails, it removes a new file only if the path still identifies
+the file it opened. With `--force`, the old contents may already be gone.
+
+Labels use JSON codes for control characters, including DEL (delete)
+and C1 (a set of control codes). The tool also encodes line separators,
+text direction controls and zero-width characters (characters that take
+no space), along with other invisible formatting characters.
+Terminal and HTML labels stop at 80 UTF-16 units (a way to count text
+where some characters use two units). HTML also encodes markup
+so the browser displays it as text. JSON and CSV keep full labels.
+
+### View the local dashboard
+
+`agent-ledger serve` listens only on `127.0.0.1` (this computer).
+The default port is 8787. Use `--port 0` for an available port
+or choose a port from 1 to 65535.
+
+There is **no authentication**.
+
+Other users and processes on the same machine can read the page.
+For a private copy, use `report --html` instead.
+
+Open the printed address in a browser. The page shows a snapshot
+with no automatic refresh. Press Ctrl-C to stop the server.
+Restart it to refresh the data.
+
+### Check the exit code
+
+- `0` means success.
+- `1` means the tool could not write the file or start the server.
+- `2` means invalid options, input directories or role settings.
