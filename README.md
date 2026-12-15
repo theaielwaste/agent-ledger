@@ -1,6 +1,152 @@
 # agent-ledger
 Local-first TypeScript CLI and web reports for AI coding token usage, cost and waste per branch, PR and agent role
 
+## Getting started
+
+Follow these steps to install agent-ledger and see your first cost report, even if you've never used an AI coding tool.
+
+### What you need
+
+- A terminal is a window where you type commands. Press Enter after each line.
+- Node.js runs JavaScript programs outside a web browser.
+  Get [Node.js](https://nodejs.org/) version 22.13 or newer.
+- npm comes with Node.js. It downloads the tools a project needs.
+- [Git](https://git-scm.com/) copies code and tracks changes.
+  Run `git --version` in your terminal to check that Git prints a version number.
+
+### Step 1: Check your Node.js version
+
+```sh
+node --version
+```
+
+Look for a number starting with v, such as `v22.13.0`.
+If it's below 22.13 or you see `command not found`, install or update Node.js.
+Open a new terminal window and check again.
+
+### Step 2: Get the code
+
+```sh
+git clone https://github.com/theaielwaste/agent-ledger.git
+cd agent-ledger
+```
+
+The first command copies the repository (the project code and its history)
+into a new folder called `agent-ledger`.
+`cd` (change directory), moves your terminal into that folder.
+Run every remaining command from inside this folder.
+
+### Step 3: Install the project tools
+
+```sh
+npm ci --ignore-scripts
+```
+
+npm downloads the exact versions listed in `package-lock.json`.
+It puts them in a folder called `node_modules`.
+The `--ignore-scripts` option stops those packages from running extra setup programs.
+Look for a short summary of the packages added.
+
+### Step 4: Build the program
+
+```sh
+npm run build
+```
+
+The project uses TypeScript, a language based on JavaScript.
+Building turns the code into plain JavaScript in a new folder called `dist`.
+A successful build prints little or nothing.
+
+### Step 5: Check that it runs
+
+```sh
+node dist/bin.js --version
+node dist/bin.js --help
+```
+
+The first command prints one version number, such as `0.1.0`.
+The help screen lists the commands and their options.
+
+The build doesn't add a command to your terminal.
+When this README says `agent-ledger scan`, type `node dist/bin.js scan`.
+
+### Step 6: Read your first cost report
+
+These commands only read local logs, the records your AI coding tools keep.
+They make no network calls.
+
+```sh
+node dist/bin.js scan
+```
+
+The scan counts events. Each event records one AI reply.
+You'll see one line per tool, in order:
+Claude Code (`claude-code`), Codex CLI (`codex-cli`) and OpenCode (`opencode`).
+Look for `status=ok` when the scan finds logs.
+A missing default folder gives `status=not-found`.
+The last line starts with `total: events=` followed by the count.
+
+If you've never used these tools, expect `status=not-found` for each tool.
+With no logs, every count is zero. That's normal.
+An exit code of 0 means the scan succeeded.
+
+```sh
+node dist/bin.js cost
+```
+
+The first line starts with `cost:` and shows the event count.
+Look for `total_usd` to see your estimated cost in US dollars.
+The estimate uses tokens, small pieces of text that AI services count for billing.
+This is an estimate. Your actual bill may differ.
+
+The next lines break down token counts, tool calls (actions the AI requested)
+and possible waste. A waste flag is a hint that a reply may have cost money for little result.
+It cannot prove waste. See the [glossary](#cost-and-waste) for examples.
+
+```sh
+node dist/bin.js report
+```
+
+You'll see the same totals, then four tables showing cost and possible waste.
+Their headings are `By tool`, `By role`, `By branch` and `By PR`.
+A branch is a separate line of work.
+PR stands for pull request, a proposal to merge changes.
+An empty table says `none`.
+
+Reports can show branch names and project details, so **do not publish them**.
+
+### No logs yet? Try the sample logs
+
+These commands point to made-up logs included with the project.
+
+```sh
+node dist/bin.js scan --claude-dir test/fixtures/claude --codex-dir test/fixtures/codex --opencode-dir test/fixtures/opencode
+node dist/bin.js cost --claude-dir test/fixtures/claude --codex-dir test/fixtures/codex --opencode-dir test/fixtures/opencode
+node dist/bin.js report --claude-dir test/fixtures/claude --codex-dir test/fixtures/codex --opencode-dir test/fixtures/opencode
+```
+
+The scan finds a few events, and the report tables now have rows.
+Why does the cost still show zero dollars?
+The sample logs use made-up model names with no price in the table.
+The summary marks those events as `unpriced`.
+Their tokens count, but the estimate leaves out their cost.
+
+### If something goes wrong
+
+| What you see | What it means | What to do |
+| --- | --- | --- |
+| `command not found` | Your terminal can't find Node.js, npm or Git. | Install the missing tool and open a new terminal window. |
+| `Cannot find module` | You're in the wrong folder or haven't built the program (exit code 1). | From the folder where you cloned the project, run `cd agent-ledger`, then `npm run build`. |
+| `not a directory` | A folder you specified doesn't exist (exit code 2). | Check the folder name and run the command again from the project folder. |
+| `unknown command` | The command name has a typo (exit code 2). | Run `node dist/bin.js --help` to check the spelling. |
+
+### What to read next
+
+- [Scanning local logs](#scanning-local-logs) shows where to find your logs.
+- [Cost and waste](#cost-and-waste) explains the estimates and flags.
+- [Reports and dashboard](#reports-and-dashboard) shows how to explore your results.
+- [Development](#development) lists the checks to run when changing the code.
+
 ## Development
 
 Use Node.js 22.13 or newer. Install the pinned development tools with
