@@ -8,8 +8,8 @@ Follow these steps to install agent-ledger and see your first cost report, even 
 ### What you need
 
 - A terminal is a window where you type commands. Press Enter after each line.
-- [Node.js](https://nodejs.org/) runs JavaScript programs outside a web browser.
-  You need version 22.13 or newer.
+- Node.js runs JavaScript programs outside a web browser.
+  Get [Node.js](https://nodejs.org/) version 22.13 or newer.
 - npm comes with Node.js. It downloads the tools a project needs.
 - [Git](https://git-scm.com/) copies code and tracks changes.
   Run `git --version` in your terminal to check that Git prints a version number.
@@ -33,7 +33,7 @@ cd agent-ledger
 
 The first command copies the repository (the project code and its history)
 into a new folder called `agent-ledger`.
-The second command, `cd` (change directory), moves your terminal into that folder.
+`cd` (change directory), moves your terminal into that folder.
 Run every remaining command from inside this folder.
 
 ### Step 3: Install the project tools
@@ -65,7 +65,7 @@ node dist/bin.js --help
 ```
 
 The first command prints one version number, such as `0.1.0`.
-The second lists the commands and their options.
+The help screen lists the commands and their options.
 
 The build doesn't add a command to your terminal.
 When this README says `agent-ledger scan`, type `node dist/bin.js scan`.
@@ -97,10 +97,10 @@ node dist/bin.js cost
 The first line starts with `cost:` and shows the event count.
 Look for `total_usd` to see your estimated cost in US dollars.
 The estimate uses tokens, small pieces of text that AI services count for billing.
-Your actual bill may differ.
+This is an estimate. Your actual bill may differ.
 
 The next lines break down token counts, tool calls (actions the AI requested)
-and possible waste. A waste flag hints that a reply may have cost money for little result.
+and possible waste. A waste flag is a hint that a reply may have cost money for little result.
 It cannot prove waste. See the [glossary](#cost-and-waste) for examples.
 
 ```sh
