@@ -33,7 +33,7 @@ cd agent-ledger
 
 The first command copies the repository (the project code and its history)
 into a new folder called `agent-ledger`.
-`cd` (change directory), moves your terminal into that folder.
+`cd` (change directory) moves your terminal into that folder.
 Run every remaining command from inside this folder.
 
 ### Step 3: Install the project tools
@@ -82,7 +82,7 @@ node dist/bin.js scan
 The scan counts events. Each event records one AI reply.
 You'll see one line per tool, in order:
 Claude Code (`claude-code`), Codex CLI (`codex-cli`) and OpenCode (`opencode`).
-Look for `status=ok` when the scan finds logs.
+Look for `status=ok` when the scan finds the tool's folder.
 A missing default folder gives `status=not-found`.
 The last line starts with `total: events=` followed by the count.
 
@@ -101,7 +101,7 @@ This is an estimate. Your actual bill may differ.
 
 The next lines break down token counts, tool calls (actions the AI requested)
 and possible waste. A waste flag is a hint that a reply may have cost money for little result.
-It cannot prove waste. See the [glossary](#cost-and-waste) for examples.
+It cannot prove waste. See the [glossary](#cost-and-waste) for definitions.
 
 ```sh
 node dist/bin.js report
@@ -113,7 +113,7 @@ A branch is a separate line of work.
 PR stands for pull request, a proposal to merge changes.
 An empty table says `none`.
 
-Reports can show branch names and project details, so **do not publish them**.
+Reports can show branch names and project details. **Do not publish them.**
 
 ### No logs yet? Try the sample logs
 
